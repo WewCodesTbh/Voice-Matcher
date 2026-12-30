@@ -8,3 +8,9 @@ The delete button removes all .wav files in the recordings folder.
 The two sliders adjust the maximum and minimum frequencies that appear in the spectrogram, respectively - it is unadvised to try and compare two different spectrograms where these limits differ.
 
 PLAYBACK IS ONLY SUPPORTED FOR UNCOMPRESSED .WAV
+
+Settings:
+"offset limit"/"lower limit range"/"upper limit range" adjust the ranges for the sliders in the app.
+"recording file name" is the default name for the stored recording files that the time stamp is appended to
+"overwrite recordings" when false saves each recording to a new timestamped file, when true all recordings are saved to "[recording file name].wav"
+"blend types" when false the app stores only the most recent recording and an audio file for comparison, when set to true the app compares the 2 most recent loaded and/or recorded files instead. 
