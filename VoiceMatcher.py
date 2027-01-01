@@ -515,7 +515,7 @@ Defaulting to 0Hz-5000Hz.''')
     def compare_streams(self, chunk=1024):
         #offset is given in ms but each spectogram bucket is of width RESOLUTION ms
         try:
-            a, b = self.spectrograms[:2]
+            a, b = self.spectrograms[::-1][:2]
             if type(a) == str or type(b) == str:
                 print("bullshit")
                 pop_up("Not enough recordings stored to compare!", icon = "error")
