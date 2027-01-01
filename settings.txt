@@ -4,5 +4,5 @@ upper limit rage = (500, 12000)
 recording file name = output
 overwrite recordings = false
 blend types (see README) = true
-audio files = 2
+audio files = 2 (only compatible with blended types set to true, has strange undefined behaviour otherwise)
 spectrogram resolution (ms) = 10
