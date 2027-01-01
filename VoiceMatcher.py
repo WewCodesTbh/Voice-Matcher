@@ -1,4 +1,4 @@
-#VER 0.67.9
+#VER 0.67.10
 
 
 ####
@@ -139,8 +139,6 @@ from tkinter import ttk
 from tkinter import messagebox
 import tkinter.filedialog
 
-RESOLUTION = 10 #resolution of spectrograms in ms
-AUDIO_LIMIT = 2 #number of audio files to store
 COLOUR1 = "#F2F0B3"
 COLOUR2 = "#C2C093"
 COLOUR3 = "#877A5A"
@@ -155,7 +153,14 @@ def pop_up(message, icon = "warning"):
                        "icon" : {"warning" : messagebox.WARNING, "error" : messagebox.ERROR}[icon],
                        "type" : messagebox.OK}).show()
     except:
-        print("Failed to load a pop up - something has gone very wrong!")
+        print('''
+Failed to load a pop up with message:
+
+{0}
+
+something has gone very wrong!'''.format(message))
+        input("Press enter to quit")
+        quit()
 
 def avg(arr):
     return sum(arr)/len(arr)
@@ -205,17 +210,33 @@ def stop_wav(icon_update = True):
         p_b.configure(image = PLAY_ICON, command = _play_wav)
 
 def _play_wav():
-    if recorder.filenames[PLAYBACK_SEL.get()] == "":
-        pop_up(["Audio has not been loaded yet!", "Nothing has been recorded yet!"][PLAYBACK_SEL.get()])
-        return None
+    try:
+        if recorder.filenames[PLAYBACK_SEL.get()] == "":
+            if INFINITE_RECORDINGS:
+                print("debug")
+                pop_up("Audio {0} has not yet been recorded/selected!".format(PLAYBACK_SEL.get()+1))
+                stop_wav()
+                return None
+            pop_up(["Audio has not been loaded yet!", "Nothing has been recorded yet!"][PLAYBACK_SEL.get()])
+            stop_wav()
+            return None
+    except IndexError:
+        pass
     try:
         p_b.configure(image = STOP_ICON, command = stop_wav)
         play_wav(recorder.filenames[PLAYBACK_SEL.get()])
     except IndexError:
         try:
+            if INFINITE_RECORDINGS and PLAYBACK_SEL.get() < 2:
+                print("debug2")
+                pop_up("Audio {0} has not yet been recorded/selected!".format(PLAYBACK_SEL.get()+1))
+                stop_wav()
+                return None
             pop_up(["Audio has not been loaded yet!", "Nothing has been recorded yet!"][PLAYBACK_SEL.get()])
+            stop_wav()
+            return None
         except IndexError:
-            pop_up("Audio {0} has not yet been recorded/selected!".format(PLAYBACK_SEL.get()+1))
+            pop_up("Extra Audio {0} has not yet been recorded/selected!".format(PLAYBACK_SEL.get()-1))
         stop_wav()
     except FileNotFoundError:
         pop_up(f"Could not find {recorder.filenames[PLAYBACK_SEL.get()]}", icon = "error")
@@ -255,12 +276,18 @@ def load_settings():
         global LOWER_LIMIT_RANGE
         global UPPER_LIMIT_RANGE
         global OVERWRITE
+        global INFINITE_RECORDINGS
+        global RESOLUTION #defaultt resolution of spectrograms in ms
+        global AUDIO_LIMIT
         OFFSET_LIMIT = int(data[0])
         data[1] = data[1].split(sep=",")
         data[2] = data[2].split(sep=",")
         LOWER_LIMIT_RANGE = [int(data[1][0]), int(data[1][1])]
         UPPER_LIMIT_RANGE = [int(data[2][0]), int(data[2][1])]
         OVERWRITE = {"false" : False, "true" : True}[data[4].lower()]
+        INFINITE_RECORDINGS = {"false" : False, "true" : True}[data[5].lower()]
+        AUDIO_LIMIT = int(data[6])
+        RESOLUTION = int(data[7])
         try:
             offset_limit.config(to = OFFSET_LIMIT)
         except NameError:
@@ -273,11 +300,22 @@ def load_settings():
             upper_display_limit.config(from_ = UPPER_LIMIT_RANGE[0], to = UPPER_LIMIT_RANGE[1])
         except NameError:
             pass
+        try:
+            if INFINITE_RECORDINGS:
+                labelz = ["Audio 1", "Audio 2"]
+            else:
+                labelz = ["Loaded Audio", "Recording"]
+            for i in range(2):
+                audio_jungle[i].config({"text" : labelz[i]})
+        except NameError:
+            pass
         
     except FileNotFoundError:
         pop_up("settings.txt missing!", icon = "error")
     except (TypeError, ValueError, AttributeError, KeyError):
-        pop_up("An error occured loading settings, if this error persists redownload the default settings file.", icon = "error")
+        pop_up("An error occured loading settings. If this error persists redownload the default settings file.", icon = "error")
+    except IndexError:
+        pop_up("An error occured loading settings, perhaps a setting was deleted? If this error persists redownload the default settings file.", icon = "error")
 
 load_settings()
     
@@ -319,24 +357,27 @@ class AudioRecorder(tk.Frame):
         self.button_rec.grid(row = 0, column = 1, padx=10, pady=10)
         self.button_display.grid(row = 0, column = 2, padx=10, pady=10)
         self.button_delete.grid(row = 0, column = 3, padx=10, pady=10)
-        self.recordings = [0,0]
-        self.spectrograms = ["",""]
-        self.filenames = ["", ""]
+        if not INFINITE_RECORDINGS:
+            self.recordings = [0,0]
+            self.spectrograms = ["",""]
+            self.filenames = ["", ""]
+        if INFINITE_RECORDINGS:
+            self.recordings, self.spectrograms, self.filenames = [], [], []
 
     def _update(self):
-        while len(self.recordings) > AUDIO_LIMIT:
-            t = self.recordings[::-1]
-            t.pop()
-            self.recordings = t[::-1]
-        while len(self.spectrograms) >AUDIO_LIMIT:
-            t = self.spectrograms[::-1]
-            t.pop()
-            self.spectrograms = t[::-1]
-        while len(self.filenames) > AUDIO_LIMIT:
-            t = self.filenames[::-1]
-            t.pop()
-            self.filenames = t[::-1]
-
+        if not INFINITE_RECORDINGS:
+            while len(self.recordings) > AUDIO_LIMIT:
+                t = self.recordings[::-1]
+                t.pop()
+                self.recordings = t[::-1]
+            while len(self.spectrograms) >AUDIO_LIMIT:
+                t = self.spectrograms[::-1]
+                t.pop()
+                self.spectrograms = t[::-1]
+            while len(self.filenames) > AUDIO_LIMIT:
+                t = self.filenames[::-1]
+                t.pop()
+                self.filenames = t[::-1]
 
     def toggle_recording(self):
         if not self.recording:
@@ -377,6 +418,9 @@ class AudioRecorder(tk.Frame):
                 break
         
     def choose_file(self, name = None, index = 0):
+        print(index)
+        if INFINITE_RECORDINGS:
+            index = len(self.filenames)
         if name is None:
             self.opened_file = tk.filedialog.askopenfile().name
         else:
@@ -471,7 +515,7 @@ Defaulting to 0Hz-5000Hz.''')
     def compare_streams(self, chunk=1024):
         #offset is given in ms but each spectogram bucket is of width RESOLUTION ms
         try:
-            a, b = self.spectrograms
+            a, b = self.spectrograms[:2]
             if type(a) == str or type(b) == str:
                 print("bullshit")
                 pop_up("Not enough recordings stored to compare!", icon = "error")
@@ -525,11 +569,12 @@ Defaulting to 0Hz-5000Hz.''')
 #TODO
 #axis labels on the compare spectrogram
 #error on line 311 is raised when closing the load file dialogue box without selecting a file
+#switching between blended and not blended does not correctly update the _play_wav calls - not sure where the bug is exactly
 
 
 if __name__ == "__main__":
     root = tk.Tk()
-    root.title("Voice Matcher v0.67.9")
+    root.title("Voice Matcher v0.67.10")
     root.resizable(0, 0)
     root.iconbitmap("icons/symbol.ico")
     LOWER_LIMIT = tk.IntVar(value = 0)
@@ -590,25 +635,30 @@ if __name__ == "__main__":
 
     s_b = tk.Button(root, text = "Open Settings", command = open_settings, bg = COLOUR1, activebackground = COLOUR2)
     r_b = tk.Button(root, image = REFRESH_ICON, command = load_settings)
-    s_b.grid(row =100, column = 0, pady=5)
-    r_b.grid(row =100, column = 1, sticky = "w", pady=5)
+    s_b.grid(row =100+AUDIO_LIMIT, column = 0, pady=5)
+    r_b.grid(row =100+AUDIO_LIMIT, column = 1, sticky = "w", pady=5)
     line = ttk.Separator(root, orient="horizontal")
-    line.grid(row=101, column=0, columnspan=10, sticky="ew", pady=5)
+    line.grid(row=101+AUDIO_LIMIT, column=0, columnspan=10, sticky="ew", pady=5)
 
     p_l = tk.Label(root, text  = "Play Audio", font = "Verdana 9 underline")
     p_l.grid(row = 12, column = 0, sticky = "w", pady = 5, padx = (5, 0))
+    labelz = ["Loaded Audio", "Recording"]
+    audio_jungle = []
+    if INFINITE_RECORDINGS:
+        labelz = ["Audio 1", "Audio 2"]
     for i in range(AUDIO_LIMIT):
         try:
-            p_l = tk.Label(root, text  = "{0}:".format(["Loaded Audio", "Recording"][i]))
+            p_l = tk.Label(root, text  = "{0}:".format(labelz[i]))
         except IndexError:
-            p_l = tk.Label(root, text  = f"Audio {i}")
+            p_l = tk.Label(root, text  = f"Extra Audio {i-1}")
         p_l.grid(row = 13+i, column = 0, sticky = "w", padx = (5, 0))
+        audio_jungle.append(p_l)
         playback_select = tk.Radiobutton(root, variable = PLAYBACK_SEL, value = i)
         playback_select.grid(row = 13+i, column = 1, padx = (0,183))
     p_b = tk.Button(root, image = PLAY_ICON, command = _play_wav)
     p_b.grid(row = 12, column = 1, sticky = "w")
     line = ttk.Separator(root, orient="horizontal")
-    line.grid(row=15, column=0, columnspan=10, sticky="ew", pady=5)
+    line.grid(row=13+AUDIO_LIMIT, column=0, columnspan=10, sticky="ew", pady=5)
     root.grid_columnconfigure(1, weight=1)
     root.mainloop()
 
