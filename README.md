@@ -14,3 +14,5 @@ Settings:
 "recording file name" is the default name for the stored recording files that the time stamp is appended to
 "overwrite recordings" when false saves each recording to a new timestamped file, when true all recordings are saved to "[recording file name].wav"
 "blend types" when false the app stores only the most recent recording and an audio file for comparison, when set to true the app compares the 2 most recent loaded and/or recorded files instead. 
+"audio files" sets the number of audio files able to be stored for playback, must be at least two; the compare button will only compare the two most recently set pieces of audio
+"spectrogram resolution (ms)" sets the horizontal resolution of the generated spectrograms in milliseconds 
