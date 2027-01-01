@@ -3,4 +3,6 @@ lower limit range = (0, 500)
 upper limit rage = (500, 12000)
 recording file name = output
 overwrite recordings = false
-blend types (see README) = false
+blend types (see README) = true
+audio files = 2
+spectrogram resolution (ms) = 10
